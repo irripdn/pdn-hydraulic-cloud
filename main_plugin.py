@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # ==============================================================================
-# PDN Hydraulic Cloud — QGIS Plugin Client (v3.8.27)
+# PDN Hydraulic Cloud — QGIS Plugin Client (v3.8.28)
 # Organization : IrriPDN
 # Author Email : irripdn@gmail.com
 #
@@ -293,11 +293,11 @@ def _set_marker_line_placement(marker_line_layer, placement_kind: str = "center"
             marker_line_layer.setPlacement(mlp.CentralPoint)
             return
     if pk == "first" and hasattr(QgsTemplatedLineSymbolLayerBase, "FirstVertex"):
-        marker_line_layer.setPlacement(QgsTemplatedLineSymbolLayerBase.FirstVertex)
+        marker_line_layer.setPlacement(_enum(QgsTemplatedLineSymbolLayerBase, "Placement", "FirstVertex"))
     elif pk == "last" and hasattr(QgsTemplatedLineSymbolLayerBase, "LastVertex"):
-        marker_line_layer.setPlacement(QgsTemplatedLineSymbolLayerBase.LastVertex)
+        marker_line_layer.setPlacement(_enum(QgsTemplatedLineSymbolLayerBase, "Placement", "LastVertex"))
     else:
-        marker_line_layer.setPlacement(QgsTemplatedLineSymbolLayerBase.CentralPoint)
+        marker_line_layer.setPlacement(_enum(QgsTemplatedLineSymbolLayerBase, "Placement", "CentralPoint"))
 
 
 def _set_layer_single_symbol(layer, symbol):
@@ -1212,14 +1212,14 @@ class NodeAndBendShifterMapTool(QgsMapTool):
                 if not cfg.enabled():
                     cfg.setEnabled(True)
                     if hasattr(QgsSnappingConfig, "AllLayers"):
-                        cfg.setMode(QgsSnappingConfig.AllLayers)
+                        cfg.setMode(_enum(QgsSnappingConfig, "SnappingMode", "AllLayers"))
                     if hasattr(QgsSnappingConfig, "VertexAndSegment"):
-                        cfg.setType(QgsSnappingConfig.VertexAndSegment)
+                        cfg.setType(_enum(QgsSnappingConfig, "SnappingType", "VertexAndSegment"))
                     elif hasattr(QgsSnappingConfig, "Vertex"):
-                        cfg.setType(QgsSnappingConfig.Vertex)
+                        cfg.setType(_enum(QgsSnappingConfig, "SnappingType", "Vertex"))
                     cfg.setTolerance(12.0)
                     if QgsTolerance is not None and hasattr(QgsTolerance, "Pixels"):
-                        cfg.setUnits(QgsTolerance.Pixels)
+                        cfg.setUnits(_enum(QgsTolerance, "UnitType", "Pixels"))
                     proj.setSnappingConfig(cfg)
                     if hasattr(self.canvas, "snappingUtils") and self.canvas.snappingUtils():
                         self.canvas.snappingUtils().setConfig(cfg)
@@ -3681,9 +3681,9 @@ class CloudPDNHydraulicClientDialog(QWidget):
         # Make all form layouts and controls freely width-resizable & wheel-scrollable
         for fl in (form_free, form_pro, form_l, form_h, form_lim):
             if hasattr(QFormLayout, "WrapLongRows") and hasattr(fl, "setRowWrapPolicy"):
-                fl.setRowWrapPolicy(QFormLayout.WrapLongRows)
+                fl.setRowWrapPolicy(_enum(QFormLayout, "RowWrapPolicy", "WrapLongRows"))
             if hasattr(QFormLayout, "AllNonFixedFieldsGrow") and hasattr(fl, "setFieldGrowthPolicy"):
-                fl.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+                fl.setFieldGrowthPolicy(_enum(QFormLayout, "FieldGrowthPolicy", "AllNonFixedFieldsGrow"))
 
         for ctrl in (
             self.cmb_free_pipes, self.cmb_free_sources, self.spn_free_snap, self.spn_free_dangle,
@@ -6193,7 +6193,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
         if show_arrow:
             sub_sym = QgsSymbol.defaultSymbol(_WKB_POINT_GEOM)
             arrow = QgsSimpleMarkerSymbolLayer()
-            arrow.setShape(QgsSimpleMarkerSymbolLayer.Triangle)
+            arrow.setShape(_enum(QgsSimpleMarkerSymbolLayer, "Shape", "Triangle"))
             arrow.setSize(2.6)
             arrow.setColor(arrow_color)
             arrow.setStrokeColor(QColor(255, 255, 255))
@@ -6206,7 +6206,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
         if start_marker_color is not None:
             sub_s = QgsSymbol.defaultSymbol(_WKB_POINT_GEOM)
             m_s = QgsSimpleMarkerSymbolLayer()
-            m_s.setShape(QgsSimpleMarkerSymbolLayer.Circle)
+            m_s.setShape(_enum(QgsSimpleMarkerSymbolLayer, "Shape", "Circle"))
             m_s.setSize(3.2)
             m_s.setColor(start_marker_color)
             m_s.setStrokeColor(QColor(255, 255, 255))
@@ -6218,7 +6218,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
         if end_marker_color is not None:
             sub_e = QgsSymbol.defaultSymbol(_WKB_POINT_GEOM)
             m_e = QgsSimpleMarkerSymbolLayer()
-            m_e.setShape(QgsSimpleMarkerSymbolLayer.Circle)
+            m_e.setShape(_enum(QgsSimpleMarkerSymbolLayer, "Shape", "Circle"))
             m_e.setSize(end_marker_size)
             m_e.setColor(end_marker_color)
             m_e.setStrokeColor(QColor(255, 255, 255))
@@ -6553,7 +6553,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
             if was_editing:
                 layer.commitChanges()
                 was_editing = False
-            if layer.dataProvider() and (layer.dataProvider().capabilities() & QgsVectorDataProvider.AddAttributes):
+            if layer.dataProvider() and (layer.dataProvider().capabilities() & _enum(QgsVectorDataProvider, "Capability", "AddAttributes")):
                 layer.dataProvider().addAttributes(missing_stat_fields)
                 layer.updateFields()
             else:
@@ -6791,14 +6791,14 @@ class CloudPDNHydraulicClientDialog(QWidget):
             pal.geometryGenerator = "end_point($geometry)"
             pal.geometryGeneratorType = _WKB_POINT_GEOM
             if hasattr(QgsPalLayerSettings, "MultiCenter"):
-                pal.multilineAlign = QgsPalLayerSettings.MultiCenter
-            pal.placement = QgsPalLayerSettings.OffsetFromPoint if hasattr(QgsPalLayerSettings, "OffsetFromPoint") else QgsPalLayerSettings.AroundPoint
+                pal.multilineAlign = _enum(QgsPalLayerSettings, "MultiLineAlign", "MultiCenter")
+            pal.placement = _enum(QgsPalLayerSettings, "Placement", "OffsetFromPoint") or _enum(QgsPalLayerSettings, "Placement", "AroundPoint")
             if hasattr(QgsPalLayerSettings, "OffsetFromPoint"):
-                pal.quadOffset = QgsPalLayerSettings.QuadrantBelowRight if quad_below else QgsPalLayerSettings.QuadrantAboveRight
+                pal.quadOffset = _enum(QgsPalLayerSettings, "QuadrantPosition", "QuadrantBelowRight") if quad_below else _enum(QgsPalLayerSettings, "QuadrantPosition", "QuadrantAboveRight")
                 pal.xOffset = 1.6
                 pal.yOffset = 1.0 if quad_below else -1.0
         else:
-            pal.placement = QgsPalLayerSettings.Parallel if hasattr(QgsPalLayerSettings, "Parallel") else QgsPalLayerSettings.Line
+            pal.placement = _enum(QgsPalLayerSettings, "Placement", "Parallel") or _enum(QgsPalLayerSettings, "Placement", "Line")
             if hasattr(QgsPalLayerSettings, "AboveLine"):
                 pal.linePlacementFlags = QgsPalLayerSettings.AboveLine
             pal.dist = 1.2
@@ -7042,13 +7042,13 @@ class CloudPDNHydraulicClientDialog(QWidget):
                 opts.driverName = "GPKG"
                 opts.layerName = safe_fname
                 opts.fileEncoding = "UTF-8"
-                opts.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteFile
+                opts.actionOnExistingFile = _enum(QgsVectorFileWriter, "ActionOnExistingFile", "CreateOrOverwriteFile")
                 err, _, _, _ = QgsVectorFileWriter.writeAsVectorFormatV3(mem_lyr, gpkg_path, tc, opts)
             else:
                 err, _ = QgsVectorFileWriter.writeAsVectorFormat(
                     mem_lyr, gpkg_path, "UTF-8", crs_obj, "GPKG"
                 )
-            if err == QgsVectorFileWriter.NoError and os.path.exists(gpkg_path):
+            if err == _enum(QgsVectorFileWriter, "WriterError", "NoError") and os.path.exists(gpkg_path):
                 uri = f"{gpkg_path}|layername={safe_fname}"
                 disk_lyr = QgsVectorLayer(uri, layer_name, "ogr")
                 if disk_lyr and disk_lyr.isValid():
@@ -7137,7 +7137,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
                                 opts.driverName = "GPKG"
                                 opts.layerName = safe_name
                                 opts.fileEncoding = "UTF-8"
-                                opts.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteFile
+                                opts.actionOnExistingFile = _enum(QgsVectorFileWriter, "ActionOnExistingFile", "CreateOrOverwriteFile")
                                 QgsVectorFileWriter.writeAsVectorFormatV3(lyr, gpkg_backup, tc, opts)
                         except Exception as _ex:
                             QgsMessageLog.logMessage(str(_ex), LOG_TAG, _MSG_WARN)
@@ -7666,7 +7666,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
         api_key = self.txt_api_key.text().strip()
 
         proj = QgsProject.instance()
-        if is_split_mode and not (pipe_layer.dataProvider().capabilities() & QgsVectorDataProvider.ChangeGeometries):
+        if is_split_mode and not (pipe_layer.dataProvider().capabilities() & _enum(QgsVectorDataProvider, "Capability", "ChangeGeometries")):
             pipe_layer = pipe_layer.materialize(QgsFeatureRequest())
             pipe_layer.setName(f"{self.cmb_pro_pipes.currentLayer().name()}_Editable")
             proj.addMapLayer(pipe_layer)
@@ -8743,7 +8743,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
                     if missing_f_objs:
                         if pipe_layer.isEditable():
                             pipe_layer.commitChanges()
-                        if pipe_layer.dataProvider() and (pipe_layer.dataProvider().capabilities() & QgsVectorDataProvider.AddAttributes):
+                        if pipe_layer.dataProvider() and (pipe_layer.dataProvider().capabilities() & _enum(QgsVectorDataProvider, "Capability", "AddAttributes")):
                             pipe_layer.dataProvider().addAttributes(missing_f_objs)
                             pipe_layer.updateFields()
                         else:
@@ -8918,7 +8918,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
                 lbl_col_i = target_pipe_lyr.fields().indexFromName(self.resolve_actual_field_name(target_pipe_lyr, "Label"))
                 ex_fids_by_lbl = {}
                 if existing_calc_lyrs and lbl_col_i >= 0:
-                    for ef in target_pipe_lyr.getFeatures(QgsFeatureRequest().setFlags(QgsFeatureRequest.NoGeometry).setSubsetOfAttributes([lbl_col_i])):
+                    for ef in target_pipe_lyr.getFeatures(QgsFeatureRequest().setFlags(_enum(QgsFeatureRequest, "Flag", "NoGeometry")).setSubsetOfAttributes([lbl_col_i])):
                         l_s = self.safe_str(ef.attribute(lbl_col_i), "").strip().upper()
                         if l_s:
                             ex_fids_by_lbl[l_s] = int(ef.id())
@@ -9132,7 +9132,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
             hgl_pipe_i = vl_hgl.fields().indexFromName("Pipe") if hgl_pipes else -1
             ex_hgl_by_lbl = {}
             if hgl_pipes and existing_hgl_lyrs and hgl_pipe_i >= 0:
-                for ehf in vl_hgl.getFeatures(QgsFeatureRequest().setFlags(QgsFeatureRequest.NoGeometry).setSubsetOfAttributes([hgl_pipe_i])):
+                for ehf in vl_hgl.getFeatures(QgsFeatureRequest().setFlags(_enum(QgsFeatureRequest, "Flag", "NoGeometry")).setSubsetOfAttributes([hgl_pipe_i])):
                     ps = self.safe_str(ehf.attribute(hgl_pipe_i), "").strip().upper()
                     if ps:
                         ex_hgl_by_lbl[ps] = int(ehf.id())

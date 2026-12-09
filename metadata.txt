@@ -4,7 +4,7 @@ qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 supportsQt6=True
 description=Steady-state hydraulic analysis, 3D HGL profiles, and interactive alignment tools for Pressurized Distribution Networks (PDN) powered by IrriPDN cloud computation.
-version=3.8.27
+version=3.8.28
 author=IrriPDN
 email=irripdn@gmail.com
 about=PDN Hydraulic Cloud by IrriPDN performs steady-state, demand-driven hydraulic simulation (Modified Hazen-Williams) for branched Pressurized Distribution Networks (PDN), with interactive pipe/junction/valve editing, diameter assignment, Chak area demand calculation, and 3D Hydraulic Grade Line (HGL) profiles.
@@ -23,7 +23,8 @@ icon=icon.png
 experimental=False
 deprecated=False
 hasProcessingProvider=no
-changelog=3.8.27 - Resolved all Bandit security notices and flake8 E741 style check for 0/0 clean scan.
+changelog=3.8.28 - Converted all 25 remaining legacy enums to Qt5/Qt6-safe scoped enum resolution (QGIS 4 Ready).
+    3.8.27 - Resolved all Bandit security notices and flake8 E741 style check for 0/0 clean scan.
     3.8.26 - Renamed plugin to IrriPDN and placed directly in the QGIS Plugins menu (no submenu).
     3.8.25 - Added plugin directly to the QGIS Plugins menu and improved dock raise behavior.
     3.8.24 - Official QGIS Plugin Repository release with IrriPDN cloud hydraulic solver, 3D HGL profile support, interactive topology and valve tools, and full QGIS 3.28+ (Qt5) and QGIS 4.x (Qt6) compatibility.
