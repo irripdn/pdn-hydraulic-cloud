@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # ==============================================================================
-# PDN Hydraulic Cloud — QGIS Plugin Client (v3.8.26)
+# PDN Hydraulic Cloud — QGIS Plugin Client (v3.8.27)
 # Organization : IrriPDN
 # Author Email : irripdn@gmail.com
 #
@@ -201,15 +201,13 @@ _TIMEOUT_MSG = (
 
 def _classify_network_exception(exc: Exception) -> str:
     """Distinguishes slow/timed-out requests from genuine offline / no-internet errors (never exposes URLs)."""
-    try:
+    with contextlib.suppress(Exception):
         reason = getattr(exc, "reason", None)
         if isinstance(exc, (TimeoutError, socket.timeout)) or isinstance(reason, (TimeoutError, socket.timeout)):
             return _TIMEOUT_MSG
         txt = f"{exc} {reason or ''}".lower()
         if "timed out" in txt or "timeout" in txt:
             return _TIMEOUT_MSG
-    except Exception:
-        pass
     return _NO_INTERNET_MSG
 
 
@@ -7183,7 +7181,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
             if not fname:
                 return ""
             norm_path = os.path.normcase(os.path.abspath(fname))
-            digest = hashlib.sha1(norm_path.encode("utf-8", errors="ignore")).hexdigest()[:16]
+            digest = hashlib.sha256(norm_path.encode("utf-8", errors="ignore")).hexdigest()[:16]
             return f"PDN_Cloud_Project/{digest}/state_json"
         except Exception:
             return ""
@@ -9579,7 +9577,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
         f_lbl = self.resolve_actual_field_name(target_lyr, "Label")
         if f_vt not in f_names or f_vc not in f_names or f_lbl not in f_names:
             return
-        cand_set = {str(l).strip().upper() for l in candidate_labels if l}
+        cand_set = {str(lbl).strip().upper() for lbl in candidate_labels if lbl}
         cand_feats = [ft for ft in target_lyr.getFeatures() if self.safe_str(ft[f_lbl], "").strip().upper() in cand_set]
         if not cand_feats:
             return
@@ -9635,20 +9633,16 @@ class CloudPDNHydraulicClientDialog(QWidget):
     def get_min_catalog_dia(self) -> float:
         """Returns minimum pipe diameter from server-parsed BOQ catalog (falls back to default spinbox)."""
         if getattr(self, "_last_server_min_catalog_dia", None) is not None:
-            try:
+            with contextlib.suppress(Exception):
                 v_srv = float(self._last_server_min_catalog_dia)
                 if v_srv > 0:
                     return v_srv
-            except Exception:
-                pass
-        try:
+        with contextlib.suppress(Exception):
             if hasattr(self, "_get_cached_boq_catalog"):
                 cat = self._get_cached_boq_catalog() or []
                 dias = [float(item["id"]) for item in cat if item.get("id") and float(item["id"]) > 0]
                 if dias:
                     return min(dias)
-        except Exception:
-            pass
         return float(self.spn_default_dia.value()) if hasattr(self, "spn_default_dia") else 200.0
 
     def _ensure_user_agreement_accepted(self) -> bool:
@@ -9669,7 +9663,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
         if dlg.exec() == getattr(QDialog, "Accepted", 1):
             if dlg.registered_uid:
                 self.txt_user_id.setText(dlg.registered_uid)
-                self.txt_api_key.setText(dlg.registered_pwd)
+                self.txt_api_key.setText(dlg.registered_pwd or "")
                 QSettings("PDNCloud", "HydraulicClient").setValue("agreement_accepted", True)
                 self.save_current_settings()
                 self.log_info(f"Account '{dlg.registered_uid}' registered and ready!")
@@ -10500,7 +10494,7 @@ class StartupAuthDialog(QDialog):
         dlg = UserRegistrationDialog(self)
         if dlg.exec() == getattr(QDialog, "Accepted", 1) and dlg.registered_uid:
             self.logged_uid = dlg.registered_uid
-            self.logged_key = dlg.registered_pwd
+            self.logged_key = dlg.registered_pwd or ""
             self.accept()
 
 
@@ -10560,7 +10554,7 @@ class UserRegistrationDialog(QDialog):
         self.setWindowTitle("PDN Hydraulic Cloud — Register Account")
         self.resize(480, 620)
         self.registered_uid = ""
-        self.registered_pwd = ""
+        self.registered_pwd = None
         self._bg_tasks = []
         lay = QVBoxLayout(self)
         form = QFormLayout()
