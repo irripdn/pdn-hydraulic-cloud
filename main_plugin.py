@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # ==============================================================================
-# PDN Hydraulic Cloud — QGIS Plugin Client (v3.8.28)
+# PDN Hydraulic Cloud — QGIS Plugin Client (v3.8.29)
 # Organization : IrriPDN
 # Author Email : irripdn@gmail.com
 #
@@ -3291,7 +3291,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
         w_boq = QWidget()
         l_boq = QVBoxLayout(w_boq)
         l_boq.setContentsMargins(0, 0, 0, 0)
-        l_boq.addWidget(QLabel("<b>4. Pipe Diameter Catalog (Dropdown & Map Click Tool)</b>:"))
+        l_boq.addWidget(QLabel("<b>3. Pipe Diameter Catalog (Dropdown & Map Click Tool)</b>:"))
         self.txt_boq = PlainPasteTextEdit()
         self.txt_boq.setPlainText(
             "HDPE 90/4\t81.8\t1.0\nHDPE 110/4\t100.0\t1.0\nHDPE 125/4\t116.9\t1.0\n"
@@ -3307,7 +3307,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
         splitter.addWidget(w_boq)
 
         lay2.addWidget(splitter)
-        self.btn_paste_excel = QPushButton("📋 Paste from Excel & Calculate Hydraulics")
+        self.btn_paste_excel = QPushButton("📋 Calculate with Excel Paste")
         self.btn_paste_excel.setStyleSheet("background-color: #e65100; color: white; font-weight: bold; padding: 6px 10px; font-size: 11px; border-radius: 4px;")
         lay2.addWidget(self.btn_paste_excel)
 
@@ -3806,12 +3806,9 @@ class CloudPDNHydraulicClientDialog(QWidget):
 
     def open_paste_from_excel_dialog(self):
         """
-        When '7. Paste from Excel & calculate' is selected in the dropdown, opens the Excel Paste
-        window as a separate resizable QDialog so the user can provide/review Excel data and calculate.
+        Opens the Excel Paste window as a separate resizable QDialog so the user can manually
+        paste/review Pipe Diameters (Box 1) and Chak Field Areas (Box 2) without touching the clipboard.
         """
-        clip_txt = QApplication.clipboard().text().strip()
-        if clip_txt and not self.txt_excel_pipes.toPlainText().strip() and ("\t" in clip_txt or "\n" in clip_txt):
-            self.txt_excel_pipes.setPlainText(clip_txt)
         self.show_subwindow(self.PAGE_EXCEL_PASTE)
         self.open_widget_in_qdialog("5. Excel Paste (Dia, Chak, BOQ) — Paste & Calculate", self.PAGE_EXCEL_PASTE)
         self.txt_excel_pipes.setFocus()
@@ -6091,28 +6088,26 @@ class CloudPDNHydraulicClientDialog(QWidget):
 
     def paste_diameters_from_excel(self):
         """
-        Sends pasted Excel pipe diameters directly to server.py (`raw_excel_pipes_text`)
-        and runs cloud hydraulic calculation without local regex parsing.
+        Strictly uses whatever the user manually pasted into Box 1 (Pipe Diameters) and/or
+        Box 2 (Chak Field Areas) without ever reading or overwriting from the system clipboard.
         """
         if self.is_calculating:
             return
-        clip_txt = QApplication.clipboard().text().strip()
         box_txt = self.txt_excel_pipes.toPlainText().strip()
-        if clip_txt and ("\t" in clip_txt or "\n" in clip_txt):
-            self.txt_excel_pipes.setPlainText(clip_txt)
-            box_txt = clip_txt
-        if not box_txt:
+        chak_txt = self.txt_chaks.toPlainText().strip() if hasattr(self, "txt_chaks") else ""
+        if not box_txt and not chak_txt:
             self.show_subwindow(self.PAGE_EXCEL_PASTE)
             self.txt_excel_pipes.setFocus()
             _get_iface().messageBar().pushMessage(
                 LOG_TAG,
-                "Opened Excel Paste window. Paste your 'Pipe  Diameter' rows into Box 1, then click 'Paste from Excel & calculate'.",
+                "Paste your Pipe Diameters into Box 1 and/or Chak Areas into Box 2, then click 'Calculate with Excel Paste'.",
                 level=_MSG_INFO,
                 duration=5
             )
-            self.log_info("Paste your Pipe Diameters in Box 1 below, then click 'Paste from Excel & calculate'.")
+            self.log_info("Paste your Pipe Diameters (Box 1) and/or Chak Areas (Box 2), then click 'Calculate with Excel Paste'.")
             return
-        self.chk_reset_dia.setChecked(False)
+        if box_txt:
+            self.chk_reset_dia.setChecked(False)
         self.start_async_calculation(action_type="hydraulic_calc")
 
     def on_pipe_layer_changed(self, layer):
