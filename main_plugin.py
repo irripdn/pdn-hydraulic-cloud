@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # ==============================================================================
-# PDN Hydraulic Cloud — QGIS Plugin Client (v3.8.29)
+# PDN Hydraulic Cloud — QGIS Plugin Client (v3.8.30)
 # Organization : IrriPDN
 # Author Email : irripdn@gmail.com
 #
@@ -6116,6 +6116,12 @@ class CloudPDNHydraulicClientDialog(QWidget):
                 self.last_calculated_pipe_layer = None
                 self.last_calculated_outlet_layer = None
                 self.last_calculated_junction_layer = None
+        _new_lyr_id = layer.id() if (layer is not None and _is_qgis_obj_alive(layer)) else None
+        _prev_lyr_id = getattr(self, "_last_selected_pipe_layer_id", None)
+        if _prev_lyr_id and _new_lyr_id and _prev_lyr_id != _new_lyr_id:
+            self.map_click_dia_overrides.clear()
+            self.custom_label_dia_map.clear()
+        self._last_selected_pipe_layer_id = _new_lyr_id
         self._cached_calc_state = None
         self._shifter_geom_overrides.clear()
         self._shifter_undo_stack.clear()
@@ -7984,8 +7990,9 @@ class CloudPDNHydraulicClientDialog(QWidget):
                 self.custom_label_dia_map.clear()
                 self.map_click_dia_overrides.clear()
             else:
-                if self.map_click_dia_overrides:
-                    self.custom_label_dia_map.update(self.map_click_dia_overrides)
+                # Strict Priority: 1. Map Click Overrides > 2. Live Box 1 Excel Paste > 3. Attribute Column > 4. Default
+                # Clear any stale Excel-pasted diameters from in-memory cache; keep ONLY Map Click overrides here.
+                self.custom_label_dia_map = dict(self.map_click_dia_overrides)
             if clicked_pipe_label and clicked_pipe_dia is not None:
                 c_lbl_up = str(clicked_pipe_label).strip().upper()
                 self.map_click_dia_overrides[c_lbl_up] = float(clicked_pipe_dia)
@@ -8006,6 +8013,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
                 bool(round_7_8),
                 round(float(snap_tol), 4),
                 self.cmb_pipe_id.currentField(),
+                self.cmb_pipe_dia_field.currentField() if hasattr(self, "cmb_pipe_dia_field") else "",
                 self.cmb_elev_start.currentField(),
                 self.cmb_elev_end.currentField(),
                 self.cmb_source_hgl.currentField(),
@@ -8013,8 +8021,10 @@ class CloudPDNHydraulicClientDialog(QWidget):
                 self.cmb_chak_area.currentField(),
                 self.cmb_valve_type.currentField() if hasattr(self, "cmb_valve_type") else "",
                 self.cmb_valve_setting.currentField(),
+                raw_excel_pipes_text,
                 raw_chaks_text,
                 raw_valves_text,
+                bool(force_reset_dia),
             )
 
             can_use_cache = (
@@ -8082,8 +8092,8 @@ class CloudPDNHydraulicClientDialog(QWidget):
 
                 pipe_f_names = pipe_layer.fields().names()
                 f_label = self.cmb_pipe_id.currentField()
-                f_dia_resolved = self.resolve_actual_field_name(pipe_layer, "Dia. (mm)")
-                f_dia = (f_dia_resolved if f_dia_resolved in pipe_f_names else "") or self.cmb_pipe_dia_field.currentField()
+                _sel_dia_field = self.cmb_pipe_dia_field.currentField() if hasattr(self, "cmb_pipe_dia_field") else ""
+                f_dia = _sel_dia_field if (_sel_dia_field and _sel_dia_field in pipe_f_names) else ""
                 f_zs_resolved = self.resolve_actual_field_name(pipe_layer, "Start Elev (m)")
                 f_ze_resolved = self.resolve_actual_field_name(pipe_layer, "Stop Elev (m)")
                 f_zs = self.cmb_elev_start.currentField() or (f_zs_resolved if f_zs_resolved in pipe_f_names else "")
@@ -8091,6 +8101,31 @@ class CloudPDNHydraulicClientDialog(QWidget):
                 f_lbl_fallback = self.resolve_actual_field_name(pipe_layer, "Label")
 
                 pipes_payload = []
+                _base_inp_lyr = self.cmb_pipes.currentLayer()
+                _is_calc_output_lyr = (
+                    _base_inp_lyr is not None and _base_inp_lyr.isValid()
+                    and _base_inp_lyr.id() != pipe_layer.id()
+                )
+                _base_attr_dia_map = {}
+                if _is_calc_output_lyr:
+                    _u_dia_col = self.cmb_pipe_dia_field.currentField() if hasattr(self, "cmb_pipe_dia_field") else ""
+                    _b_fnames = _base_inp_lyr.fields().names()
+                    if _u_dia_col and _u_dia_col in _b_fnames:
+                        _b_lbl_col = self.cmb_pipe_id.currentField() if hasattr(self, "cmb_pipe_id") else ""
+                        _b_lbl_fb = self.resolve_actual_field_name(_base_inp_lyr, "Label")
+                        _b_sub_idx = [_base_inp_lyr.fields().indexOf(c) for c in (_u_dia_col, _b_lbl_col, _b_lbl_fb) if c and c in _b_fnames]
+                        _b_req = QgsFeatureRequest().setFlags(_enum(QgsFeatureRequest, "Flag", "NoGeometry")).setSubsetOfAttributes(_b_sub_idx)
+                        for _bf in _base_inp_lyr.getFeatures(_b_req):
+                            _bl = ""
+                            if _b_lbl_col and _b_lbl_col in _b_fnames:
+                                _bl = self.safe_str(_bf[_b_lbl_col], "")
+                            if not _bl and _b_lbl_fb in _b_fnames:
+                                _bl = self.safe_str(_bf[_b_lbl_fb], "")
+                            if not _bl:
+                                _bl = f"P_{_bf.id()}"
+                            _bd = self.safe_float(_bf[_u_dia_col], None)
+                            if _bd is not None and _bd > 10.0:
+                                _base_attr_dia_map[_bl.strip().upper()] = float(_bd)
                 for feat in pipe_layer.getFeatures():
                     geom = QgsGeometry(feat.geometry())
                     if not geom or geom.isEmpty():
@@ -8138,12 +8173,15 @@ class CloudPDNHydraulicClientDialog(QWidget):
                         verts_out = [[round(v.x(), 3), round(v.y(), 3)] for v in verts]
                         len_out = round(geom.length(), 3)
 
-                    existing_d = self.safe_float(feat[f_dia]) if (f_dia and f_dia in pipe_f_names) else None
-                    if not force_reset_dia:
-                        if lbl_up in self.map_click_dia_overrides:
-                            existing_d = float(self.map_click_dia_overrides[lbl_up])
-                        elif lbl_up in self.custom_label_dia_map:
-                            existing_d = float(self.custom_label_dia_map[lbl_up])
+                    if _is_calc_output_lyr:
+                        # Priority 3: read attribute diameter strictly from original input layer (never stale calculated output)
+                        existing_d = _base_attr_dia_map.get(lbl_up, None)
+                        if existing_d is None and "_" in lbl_up:
+                            existing_d = _base_attr_dia_map.get(lbl_up.rsplit("_", 1)[0], None)
+                    else:
+                        existing_d = self.safe_float(feat[f_dia]) if (f_dia and f_dia in pipe_f_names) else None
+                    if not force_reset_dia and lbl_up in self.map_click_dia_overrides:
+                        existing_d = float(self.map_click_dia_overrides[lbl_up])
 
                     pipes_payload.append({
                         "fid": int(feat.id()),
@@ -8250,14 +8288,14 @@ class CloudPDNHydraulicClientDialog(QWidget):
                     "pre_align": pre_align
                 }
 
-            if not force_reset_dia and self.custom_label_dia_map:
+            if not force_reset_dia and self.map_click_dia_overrides:
                 for hp in healed_pipes_payload:
                     lbl_u = str(hp.get("label", "")).strip().upper()
                     orig_u = str(hp.get("orig_label", "")).strip().upper()
-                    if lbl_u in self.custom_label_dia_map:
-                        hp["existing_dia"] = float(self.custom_label_dia_map[lbl_u])
-                    elif orig_u in self.custom_label_dia_map:
-                        hp["existing_dia"] = float(self.custom_label_dia_map[orig_u])
+                    if lbl_u in self.map_click_dia_overrides:
+                        hp["existing_dia"] = float(self.map_click_dia_overrides[lbl_u])
+                    elif orig_u in self.map_click_dia_overrides:
+                        hp["existing_dia"] = float(self.map_click_dia_overrides[orig_u])
 
             base_pipe_lyr = self.cmb_pipes.currentLayer()
             modify_in_place_flag = self.rad_modify.isChecked()
@@ -8294,7 +8332,7 @@ class CloudPDNHydraulicClientDialog(QWidget):
                 "raw_valves_text": raw_valves_text,
                 "boq_list": boq_list,
                 "pasted_areas": {},
-                "custom_label_dia_map": dict(self.custom_label_dia_map),
+                "custom_label_dia_map": {} if force_reset_dia else dict(self.map_click_dia_overrides),
                 "valves": valves_payload,
                 "pipes": healed_pipes_payload,
                 "sources": sources_payload,
@@ -8378,9 +8416,9 @@ class CloudPDNHydraulicClientDialog(QWidget):
         self.update_quota_badge_from_response(resp)
         if resp.get("boq_list"):
             self._last_server_boq_list = list(resp["boq_list"])
-        if resp.get("custom_label_dia_map"):
-            for k_d, v_d in resp["custom_label_dia_map"].items():
-                self.custom_label_dia_map[str(k_d).strip().upper()] = float(v_d)
+        # Keep self.custom_label_dia_map strictly synced to manual Map Click overrides
+        # (never cache Box 1 Excel-pasted diameters across runs so clearing/editing Box 1 takes effect immediately)
+        self.custom_label_dia_map = dict(self.map_click_dia_overrides)
 
         self.lst_notifications.clear()
         if hasattr(self, "lst_modifier_notifications"):

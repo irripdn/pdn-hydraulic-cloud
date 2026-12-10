@@ -4,7 +4,7 @@ qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 supportsQt6=True
 description=Steady-state hydraulic analysis, 3D HGL profiles, and interactive alignment tools for Pressurized Distribution Networks (PDN) powered by IrriPDN cloud computation.
-version=3.8.29
+version=3.8.30
 author=IrriPDN
 email=irripdn@gmail.com
 about=PDN Hydraulic Cloud by IrriPDN performs steady-state, demand-driven hydraulic simulation (Modified Hazen-Williams) for branched Pressurized Distribution Networks (PDN), with interactive pipe/junction/valve editing, diameter assignment, Chak area demand calculation, and 3D Hydraulic Grade Line (HGL) profiles.
@@ -23,7 +23,8 @@ icon=icon.png
 experimental=False
 deprecated=False
 hasProcessingProvider=no
-changelog=3.8.29 - Updated transparent-corner irrigation pipe icon; removed Box 1 clipboard auto-overwrite so pasted Chak Areas never overwrite Pipe Diameters; cleaned Tab 5 numbering (1-2-3).
+changelog=3.8.30 - Fixed stale Excel diameter cache so clearing or editing Box 1 immediately takes effect; enforced strict diameter priority (1. Map Click > 2. Excel Paste > 3. Attribute Field > 4. Default).
+    3.8.29 - Updated transparent-corner irrigation pipe icon; removed Box 1 clipboard auto-overwrite so pasted Chak Areas never overwrite Pipe Diameters; cleaned Tab 5 numbering (1-2-3).
     3.8.28 - Converted all 25 remaining legacy enums to Qt5/Qt6-safe scoped enum resolution (QGIS 4 Ready).
     3.8.27 - Resolved all Bandit security notices and flake8 E741 style check for 0/0 clean scan.
     3.8.26 - Renamed plugin to IrriPDN and placed directly in the QGIS Plugins menu (no submenu).

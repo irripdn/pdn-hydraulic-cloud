@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # ==============================================================================
-# IrriPDN — QGIS Plugin Entry Point (v3.8.29)
+# IrriPDN — QGIS Plugin Entry Point (v3.8.30)
 # Organization : IrriPDN
 # Author Email : irripdn@gmail.com
 #
